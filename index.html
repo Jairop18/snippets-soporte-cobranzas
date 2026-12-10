@@ -13,7 +13,7 @@
           <div class="brand-badge">WT</div>
           <div class="brand-title">
             <h1>Snippets Nocturnos — WISP TECNOGER</h1>
-            <span>Soporte Técnico • Cobranzas • Notas Odoo</span>
+            <span>Soporte Técnico • Cobranzas • Notas Odoo &amp; Grupo WA</span>
           </div>
         </div>
 
@@ -54,53 +54,33 @@
             ⚡ Snippets Whaticket
           </button>
           <button class="tab-btn" data-tab="odoo">
-            📋 Notas Odoo y Log del Turno <span id="logCountBadge">(0)</span>
+            📋 Notas Odoo, Grupo WA y Log <span id="logCountBadge">(0)</span>
           </button>
         </div>
-        <div style="font-size: 12px; color: var(--text-muted)">
+        <div class="shortcuts-hint">
           Atajos: <strong>/</strong> buscar • <strong>Enter</strong> copiar 1er
           resultado • <strong>Esc</strong> limpiar búsqueda
         </div>
       </div>
 
-      <!-- Shared Quick Context Variables -->
+      <!-- Shared Quick Context Variables + Pegado Mágico Odoo -->
       <section class="context-panel">
         <div class="context-header">
-          <div class="context-title">
-            🎯 Datos del cliente actual (se inyectan en vivo en todos los
-            snippets y en Odoo)
-          </div>
-          <div style="display: flex; gap: 8px; align-items: center">
-            <label
-              style="
-                font-size: 12px;
-                color: var(--text-muted);
-                display: flex;
-                align-items: center;
-                gap: 5px;
-              "
-            >
-              Operador:
+          <div class="context-title">🎯 Datos del cliente actual</div>
+          <div class="context-actions">
+            <div class="magic-paste-wrap">
               <input
-                id="varAgente"
+                id="magicPaste"
                 type="text"
-                value="Jairo"
-                style="
-                  width: 85px;
-                  padding: 3px 7px;
-                  font-size: 12px;
-                  background: var(--bg-input);
-                  border: 1px solid var(--border);
-                  border-radius: 6px;
-                  color: var(--text);
-                "
+                placeholder="⚡ Pegado mágico: pega aquí la ficha de Odoo (Ctrl+V)..."
+                autocomplete="off"
               />
+            </div>
+            <label class="agent-label">
+              Operador:
+              <input id="varAgente" type="text" value="Jairo" />
             </label>
-            <button
-              id="btnClearVars"
-              class="btn-danger-soft"
-              style="padding: 5px 10px; font-size: 12px"
-            >
+            <button id="btnClearVars" class="btn-danger-soft btn-sm">
               Limpiar cliente
             </button>
           </div>
@@ -112,16 +92,16 @@
             <input
               id="varNombre"
               type="text"
-              placeholder="Ej: Raúl / Yobayra"
+              placeholder="Ej: Juan / Yobayra"
             />
           </div>
           <div class="field">
             <label for="varCedula">Cédula</label>
-            <input id="varCedula" type="text" placeholder="Ej: 28514225" />
+            <input id="varCedula" type="text" placeholder="Ej: 7299631" />
           </div>
           <div class="field">
             <label for="varContrato">Contrato</label>
-            <input id="varContrato" type="text" placeholder="Ej: CT-24384" />
+            <input id="varContrato" type="text" placeholder="Ej: CTIF-27214" />
           </div>
           <div class="field">
             <label for="varMontoMes">Renta Mensual ($)</label>
@@ -133,11 +113,11 @@
           </div>
           <div class="field">
             <label for="varMesVencido">Mes Vencido</label>
-            <input id="varMesVencido" type="text" placeholder="Ej: noviembre" />
+            <select id="varMesVencido"></select>
           </div>
           <div class="field">
             <label for="varMesActual">Mes Actual</label>
-            <input id="varMesActual" type="text" placeholder="Ej: diciembre" />
+            <select id="varMesActual"></select>
           </div>
           <div class="field">
             <label for="varModalidad">Modalidad</label>
@@ -151,7 +131,7 @@
 
       <!-- TAB 1: SNIPPETS -->
       <section id="viewSnippets">
-        <div class="toolbar" style="margin-bottom: 14px">
+        <div class="toolbar">
           <div class="search-box">
             <span class="search-icon">🔍</span>
             <input
@@ -176,187 +156,381 @@
         <div id="snippetsGrid" class="snippets-grid"></div>
       </section>
 
-      <!-- TAB 2: ODOO & SHIFT LOG -->
+      <!-- TAB 2: ODOO, GRUPO WA & SHIFT LOG -->
       <section id="viewOdoo" class="hidden">
         <div class="odoo-layout">
-          <!-- Generator -->
+          <!-- Left Column: Odoo Forms + Previews -->
           <div class="panel">
-            <h2>📝 Generador de Nota Interna (Odoo / Log)</h2>
+            <div class="panel-head">
+              <h2>📝 Generador de Notas Odoo</h2>
+              <button id="btnResetOdoo" class="btn-danger-soft btn-sm">
+                Limpiar campos
+              </button>
+            </div>
 
-            <div
-              style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px"
-            >
-              <div class="field">
-                <label for="odooTipo">Tipo de Caso</label>
-                <select id="odooTipo">
-                  <option value="Soporte Técnico">Soporte Técnico</option>
-                  <option value="Cobranza - Aclaratoria Pospago">
-                    Cobranza - Aclaratoria Pospago
-                  </option>
-                  <option value="Cobranza - Prepago">Cobranza - Prepago</option>
-                  <option value="Cobranza - Reporte Pago Manual">
-                    Cobranza - Reporte Pago Manual
-                  </option>
-                  <option value="Cobranza - Corte / Reconexión">
-                    Cobranza - Corte / Reconexión
-                  </option>
-                  <option value="Escalamiento Administrativo">
-                    Escalamiento Administrativo
-                  </option>
-                </select>
+            <!-- 4 Odoo Formats Selector -->
+            <div class="mode-tabs" id="odooModeTabs">
+              <button type="button" class="mode-btn active" data-mode="soporte">
+                🛠️ Ticket Soporte ONT
+              </button>
+              <button type="button" class="mode-btn" data-mode="masiva">
+                🚨 Falla Masiva
+              </button>
+              <button type="button" class="mode-btn" data-mode="reasignacion">
+                🔄 Reasignación Pago
+              </button>
+              <button type="button" class="mode-btn" data-mode="pago_manual">
+                💳 Pago Manual
+              </button>
+            </div>
+
+            <!-- FORM 1: SOPORTE ONT -->
+            <div id="formSoporte" class="mode-form">
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="ontUptime">Uptime previo al diagnóstico</label>
+                  <input
+                    id="ontUptime"
+                    type="text"
+                    placeholder="Ej: 2d 14h / 0m"
+                  />
+                </div>
+                <div class="field">
+                  <label for="ontRx">Potencia Rx ONT (solo número)</label>
+                  <input id="ontRx" type="text" placeholder="Ej: -23" />
+                </div>
               </div>
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label>Negociación Puerto LAN</label>
+                  <div class="seg-group" id="ontLanGroup">
+                    <button
+                      type="button"
+                      class="seg-btn active"
+                      data-val="1000M Full"
+                    >
+                      1000M Full
+                    </button>
+                    <button type="button" class="seg-btn" data-val="100M Full">
+                      100M Full
+                    </button>
+                    <button type="button" class="seg-btn" data-val="Down">
+                      Down
+                    </button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Resolución / Ping</label>
+                  <div class="inline-row">
+                    <div class="seg-group" id="ontResGroup">
+                      <button
+                        type="button"
+                        class="seg-btn active"
+                        data-val="OK"
+                      >
+                        Res: OK
+                      </button>
+                      <button type="button" class="seg-btn" data-val="Falla">
+                        Res: Falla
+                      </button>
+                    </div>
+                    <div class="seg-group" id="ontPingGroup">
+                      <button
+                        type="button"
+                        class="seg-btn active"
+                        data-val="Ok"
+                      >
+                        Ping: Ok
+                      </button>
+                      <button type="button" class="seg-btn" data-val="Falla">
+                        Ping: Falla
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="ontDhcp">Servidor DHCP</label>
+                  <input
+                    id="ontDhcp"
+                    type="text"
+                    value="OK [TP-LINK]"
+                    placeholder="OK [TP-LINK]"
+                  />
+                </div>
+                <div class="field">
+                  <label for="ontDns">DNS asignados</label>
+                  <input
+                    id="ontDns"
+                    type="text"
+                    value="38.183.215.199, 1.1.1.1"
+                  />
+                </div>
+              </div>
+
               <div class="field">
-                <label for="odooEstado">Seguimiento / Estatus</label>
-                <select id="odooEstado">
-                  <option value="Resuelto en línea">Resuelto en línea</option>
-                  <option value="Pendiente respuesta/validación del cliente">
-                    Pendiente respuesta del cliente
-                  </option>
-                  <option value="Pendiente comprobante de pago">
-                    Pendiente comprobante de pago
-                  </option>
-                  <option value="Pago manual registrado / en validación">
-                    Pago manual registrado
-                  </option>
-                  <option
-                    value="Escalar a Administración (8:00 a. m. - 5:00 p. m.)"
+                <label
+                  >Acciones realizadas (marca para poner [X] en Odoo y armar el
+                  texto de WA)</label
+                >
+                <div class="chk-grid" id="ontActionsGroup">
+                  <label class="chk-item">
+                    <input
+                      type="checkbox"
+                      value="Reinicio remoto ONT"
+                      data-wa="reinicio de la ONU"
+                    />
+                    <span>Reinicio remoto ONT</span>
+                  </label>
+                  <label class="chk-item">
+                    <input
+                      type="checkbox"
+                      value="Limpieza ARP"
+                      data-wa="limpieza ARP"
+                    />
+                    <span>Limpieza ARP</span>
+                  </label>
+                  <label class="chk-item">
+                    <input
+                      type="checkbox"
+                      value="Cambio de NAT (Borde)"
+                      data-wa="ajuste en NAT en el equipo de Borde"
+                    />
+                    <span>Cambio de NAT (Borde)</span>
+                  </label>
+                  <label class="chk-item">
+                    <input
+                      type="checkbox"
+                      value="Cambio de DNS"
+                      data-wa="cambio de DNS"
+                    />
+                    <span>Cambio de DNS</span>
+                  </label>
+                  <label class="chk-item">
+                    <input
+                      type="checkbox"
+                      value="Cambio modo Router a Bridge"
+                      data-wa="cambio de modo Router a Bridge"
+                    />
+                    <span>Cambio modo Router a Bridge</span>
+                  </label>
+                  <label class="chk-item">
+                    <input
+                      type="checkbox"
+                      value="Re-aprovisionamiento perfil OLT"
+                      data-wa="re-aprovisionamiento de perfil OLT"
+                    />
+                    <span>Re-aprovisionamiento perfil OLT</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- FORM 2: FALLA MASIVA -->
+            <div id="formMasiva" class="mode-form hidden">
+              <div class="form-grid-2">
+                <div class="field">
+                  <label>Estado</label>
+                  <div class="seg-group" id="masEstadoGroup">
+                    <button type="button" class="seg-btn active" data-val="LOS">
+                      LOS
+                    </button>
+                    <button
+                      type="button"
+                      class="seg-btn"
+                      data-val="Sin gestión"
+                    >
+                      Sin gestión
+                    </button>
+                    <button type="button" class="seg-btn" data-val="Atenuación">
+                      Atenuación
+                    </button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="masRx">Última Rx (solo número)</label>
+                  <input id="masRx" type="text" placeholder="Ej: -28" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label>Tipo de Falla</label>
+                <div class="chk-grid" id="masFallaGroup">
+                  <label class="chk-item">
+                    <input type="checkbox" value="caja NAP" />
+                    <span>caja NAP</span>
+                  </label>
+                  <label class="chk-item">
+                    <input type="checkbox" value="Falla Masiva PON" checked />
+                    <span>Falla Masiva PON</span>
+                  </label>
+                  <label class="chk-item">
+                    <input type="checkbox" value="Falla Troncal" />
+                    <span>Falla Troncal</span>
+                  </label>
+                  <label class="chk-item">
+                    <input type="checkbox" value="Saturación proveedor" />
+                    <span>Saturación proveedor</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="masManejado">Caso Manejado por</label>
+                  <select id="masManejado">
+                    <option value="Operaciones, Coordinación o gerencia NOC.">
+                      Operaciones, Coordinación o gerencia NOC.
+                    </option>
+                    <option value="Operaciones.">Operaciones</option>
+                    <option value="Coordinación NOC.">Coordinación NOC</option>
+                    <option value="Gerencia NOC.">Gerencia NOC</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="masPonZona"
+                    >PON / Sector / Zona (para Grupo WA)</label
                   >
-                    Escalar a Administración
-                  </option>
-                  <option value="Agendar visita técnica en domicilio">
-                    Agendar visita técnica
-                  </option>
-                </select>
+                  <input
+                    id="masPonZona"
+                    type="text"
+                    placeholder="Ej: PON 4 - Los Taques - Villa de Cura"
+                  />
+                </div>
               </div>
             </div>
 
-            <div class="field">
-              <label>Etiquetas rápidas de acción (clic para agregar)</label>
-              <div class="chips-wrap" id="odooChips">
-                <button
-                  type="button"
-                  class="chip-toggle"
-                  data-text="Se aclara modalidad pospago (solo corresponde abonar 1 mensualidad y no el acumulado de 2 facturas)."
+            <!-- FORM 3: REASIGNACIÓN DE PAGO -->
+            <div id="formReasignacion" class="mode-form hidden">
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="reaOrigen">Contrato origen (erróneo)</label>
+                  <input
+                    id="reaOrigen"
+                    type="text"
+                    placeholder="Ej: CT-17780"
+                  />
+                </div>
+                <div class="field">
+                  <label for="reaDestino">Contrato destino (correcto)</label>
+                  <input
+                    id="reaDestino"
+                    type="text"
+                    placeholder="Toma el contrato actual o escríbelo"
+                  />
+                </div>
+              </div>
+              <div class="field">
+                <label for="reaDetalle">Detalle</label>
+                <textarea id="reaDetalle" rows="2">
+Se reasigna el pago previamente acreditado al contrato vinculado al teléfono pagador hacia el contrato correspondiente del titular. Saldo conciliado y servicio operativo.</textarea
                 >
-                  Aclaratoria pospago
-                </button>
-                <button
-                  type="button"
-                  class="chip-toggle"
-                  data-text="Se facilitan datos de Pago Móvil oficial y enlace del portal de clientes."
-                >
-                  Datos de pago / Portal
-                </button>
-                <button
-                  type="button"
-                  class="chip-toggle"
-                  data-text="Se solicita comprobante de pago y canal utilizado para validar abono."
-                >
-                  Solicita comprobante
-                </button>
-                <button
-                  type="button"
-                  class="chip-toggle"
-                  data-text="Se registra reporte de pago manual con comprobante suministrado."
-                >
-                  Pago manual
-                </button>
-                <button
-                  type="button"
-                  class="chip-toggle"
-                  data-text="Se aplican ajustes remotos / reinicio de equipos para estabilizar conexión."
-                >
-                  Ajuste remoto / Reinicio
-                </button>
-                <button
-                  type="button"
-                  class="chip-toggle"
-                  data-text="Línea estable en OLT/Speedtest; se orienta uso de banda 2.4 GHz o cable LAN en Smart TV."
-                >
-                  Banda 2.4G / Smart TV
-                </button>
-                <button
-                  type="button"
-                  class="chip-toggle"
-                  data-text="Se advierte no resetear equipo de fábrica (Honeywell / aprovisionado)."
-                >
-                  No resetear equipo
-                </button>
-                <button
-                  type="button"
-                  class="chip-toggle"
-                  data-text="Cliente no registraba tickets previos abiertos por esta incidencia."
-                >
-                  Sin historial previo
-                </button>
               </div>
             </div>
 
-            <div class="field">
-              <label for="odooReporte"
-                >Reporte del cliente / Situación en sistema</label
-              >
-              <textarea
-                id="odooReporte"
-                rows="2"
-                placeholder="Ej: Cliente indica que le aparece saldo de $70 cuando su plan es de $35..."
-              ></textarea>
+            <!-- FORM 4: PAGO MANUAL -->
+            <div id="formPagoManual" class="mode-form hidden">
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="pmEstado">Estado del servicio</label>
+                  <select id="pmEstado">
+                    <option value="MENSUALIDAD SOLVENTE">
+                      MENSUALIDAD SOLVENTE
+                    </option>
+                    <option value="SERVICIO REACTIVADO - SOLVENTE">
+                      SERVICIO REACTIVADO - SOLVENTE
+                    </option>
+                    <option value="ABONO PARCIAL REGISTRADO">
+                      ABONO PARCIAL REGISTRADO
+                    </option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="pmRegistro">Registro</label>
+                  <input
+                    id="pmRegistro"
+                    type="text"
+                    value="Acreditación manual"
+                  />
+                </div>
+              </div>
+              <div class="field">
+                <label for="pmRef">Referencia / Banco (opcional)</label>
+                <input
+                  id="pmRef"
+                  type="text"
+                  placeholder="Ej: Ref 458912 - BDV (dejar vacío si no aplica)"
+                />
+              </div>
             </div>
 
+            <!-- Odoo Output -->
             <div class="field">
-              <label for="odooDetalle"
-                >Detalle adicional de la acción (opcional)</label
-              >
-              <textarea
-                id="odooDetalle"
-                rows="2"
-                placeholder="Ej: Ref Pago Móvil 123456 BDV, o test de velocidad 47 Mbps / 7 ms..."
-              ></textarea>
-            </div>
-
-            <div class="field">
-              <label>Vista previa lista para Odoo</label>
+              <label>Vista previa exacta para Odoo</label>
               <div id="odooPreview" class="note-output"></div>
             </div>
 
-            <div style="display: flex; gap: 8px; flex-wrap: wrap">
-              <button id="btnCopyOdoo" class="btn-primary" style="flex: 1">
+            <div class="btn-row">
+              <button id="btnCopyOdoo" class="btn-primary flex-1">
                 📋 Copiar nota Odoo
               </button>
-              <button id="btnSaveLog" class="btn-success" style="flex: 1">
-                💾 Copiar y guardar en Log del turno
+              <button id="btnSaveLog" class="btn-success flex-1">
+                💾 Copiar y guardar en Log
               </button>
-              <button id="btnResetOdoo" class="btn-danger-soft">Limpiar</button>
+            </div>
+
+            <!-- WhatsApp Group Companion Box -->
+            <div id="waBox" class="wa-box">
+              <div class="wa-box-head">
+                <strong
+                  >💬 Respuesta rápida para Grupo WhatsApp (SOPORTE/ATC)</strong
+                >
+                <div class="seg-group" id="waModeGroup">
+                  <button
+                    type="button"
+                    class="seg-btn active"
+                    data-wa="operativo"
+                  >
+                    Operativo
+                  </button>
+                  <button type="button" class="seg-btn" data-wa="degradado">
+                    Degradado
+                  </button>
+                  <button type="button" class="seg-btn" data-wa="masiva">
+                    Falla Masiva
+                  </button>
+                </div>
+              </div>
+
+              <label class="chk-inline">
+                <input type="checkbox" id="waExtraPruebas" />
+                <span>Incluir "Pruebas con el cliente"</span>
+              </label>
+
+              <div id="waPreview" class="note-output wa-output"></div>
+
+              <button id="btnCopyWa" class="btn-success" style="width: 100%">
+                💬 Copiar para Grupo Soporte/ATC
+              </button>
             </div>
           </div>
 
-          <!-- Shift Log History -->
+          <!-- Right Column: Shift Log History -->
           <div class="panel">
-            <h2>
-              <span>🗂️ Registro de este turno</span>
-              <div style="display: flex; gap: 6px">
-                <button
-                  id="btnCopyAllLogs"
-                  style="font-size: 12px; padding: 5px 9px"
-                >
-                  Copiar todo
-                </button>
-                <button
-                  id="btnExportCsv"
-                  style="font-size: 12px; padding: 5px 9px"
-                >
-                  CSV
-                </button>
-                <button
-                  id="btnClearLogs"
-                  class="btn-danger-soft"
-                  style="font-size: 12px; padding: 5px 9px"
-                >
+            <div class="panel-head">
+              <h2>🗂️ Registro de este turno</h2>
+              <div class="inline-row">
+                <button id="btnCopyAllLogs" class="btn-sm">Copiar todo</button>
+                <button id="btnExportCsv" class="btn-sm">CSV</button>
+                <button id="btnClearLogs" class="btn-danger-soft btn-sm">
                   Vaciar
                 </button>
               </div>
-            </h2>
-            <p style="font-size: 12px; color: var(--text-muted)">
+            </div>
+            <p class="muted-note">
               Guarda cada caso atendido durante la noche para tu control o
               entrega de turno en la mañana.
             </p>
@@ -376,7 +550,7 @@
 
         <input type="hidden" id="editId" />
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+        <div class="form-grid-2">
           <div class="field">
             <label for="editSlash">Comando Slash</label>
             <input id="editSlash" type="text" placeholder="/mi-atajo" />
@@ -413,8 +587,8 @@
         <div class="vars-help">
           <strong>Variables dinámicas disponibles:</strong><br />
           <code>{saludo}</code> • <code>{despedida}</code> •
-          <code>{agente}</code> • <code>{cliente}</code> (usa nombre o "estimado
-          cliente") • <code>{cedula}</code> • <code>{contrato}</code> •
+          <code>{agente}</code> • <code>{cliente}</code> •
+          <code>{cedula}</code> • <code>{contrato}</code> •
           <code>{contrato_paren}</code> • <code>{monto_mes}</code> •
           <code>{monto_total}</code> • <code>{mes_vencido}</code> •
           <code>{mes_actual}</code> • <code>{modalidad}</code>

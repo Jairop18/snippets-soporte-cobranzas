@@ -2,6 +2,21 @@ const STORAGE_SNIPPETS_KEY = "wisp_nocturno_snippets_v1";
 const STORAGE_LOGS_KEY = "wisp_nocturno_shift_logs_v1";
 const STORAGE_THEME_KEY = "wisp_nocturno_theme_v1";
 
+const MONTHS = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+];
+
 const DEFAULT_SNIPPETS = [
   // APERTURA Y COLA
   {
@@ -66,9 +81,9 @@ const DEFAULT_SNIPPETS = [
     id: "datos-pago",
     slash: "/datos-pago",
     category: "cobranza",
-    title: "Portal web + Cuentas oficiales de Pago Móvil",
+    title: "Portal web de pagos (conciliación inmediata)",
     starred: true,
-    body: 'Para su mayor comodidad, puede consultar su saldo y realizar su pago con conciliación inmediata en nuestro portal web:\nhttps://clientes.wisptecnoger.com/frontend/inicio/\n(Si es su primer ingreso, seleccione "Es mi primera vez" para crear su contraseña).\n\nTambién puede realizar Pago Móvil (a tasa BCV) a nuestras cuentas oficiales:\n• Banco de Venezuela (0102): 0414-4513585 | RIF: J-50068094-5\n• Banco del Caribe (0114): 0422-0196569 | RIF: J-50068094-5\n\nSi cancela por Pago Móvil, compártanos el comprobante por este chat para verificarlo.',
+    body: 'Para su mayor comodidad, puede consultar su saldo y realizar su pago con conciliación inmediata en nuestro portal web:\nhttps://clientes.wisptecnoger.com/frontend/inicio/\n(Si es su primer ingreso, seleccione "Es mi primera vez" para crear su contraseña).',
   },
   {
     id: "cortado-comprobante",
@@ -108,7 +123,7 @@ const DEFAULT_SNIPPETS = [
     category: "cobranza",
     title: "Aclaratoria de modalidad prepago",
     starred: false,
-    body: "¡Muy {saludo}, {cliente}! Le saluda {agente}, del equipo de WISP TECNOGER.\nVerificando su contrato {contrato}, su servicio maneja modalidad prepago, por lo que el pago cubre por adelantado el período de servicio correspondiente a {mes_actual}.\nPara mantener o reactivar su conexión, el monto a cancelar es de ${monto_mes} (a tasa BCV) mediante nuestro portal web (https://clientes.wisptecnoger.com) o Pago Móvil oficial. ¡Quedamos atentos!",
+    body: "¡Muy {saludo}, {cliente}! Le saluda {agente}, del equipo de WISP TECNOGER.\nVerificando su contrato {contrato}, su servicio maneja modalidad prepago, por lo que el pago cubre por adelantado el período de servicio correspondiente a {mes_actual}.\nPara mantener o reactivar su conexión, el monto a cancelar es de ${monto_mes} (a tasa BCV) a través de nuestro portal web:\nhttps://clientes.wisptecnoger.com/frontend/inicio/\n¡Quedamos atentos!",
   },
   {
     id: "horario-admin",
@@ -203,11 +218,27 @@ const CAT_LABELS = {
   cierres: { name: "Cierres", cls: "cat-cierres" },
 };
 
+const ODOO_MODE_NAMES = {
+  soporte: "Ticket Soporte ONT",
+  masiva: "Falla Masiva",
+  reasignacion: "Reasignación de Pago",
+  pago_manual: "Pago Manual Acreditado",
+};
+
 // State
 let snippets = loadSnippets();
 let shiftLogs = loadLogs();
 let activeCategory = "all";
-let selectedOdooChips = new Set();
+let activeOdooMode = "soporte";
+let waMode = "operativo";
+
+// Segmented selections state
+const segState = {
+  ontLan: "1000M Full",
+  ontRes: "OK",
+  ontPing: "Ok",
+  masEstado: "LOS",
+};
 
 // DOM refs
 const els = {
@@ -216,6 +247,7 @@ const els = {
   searchInput: document.getElementById("searchInput"),
   snippetsGrid: document.getElementById("snippetsGrid"),
   categoryPills: document.getElementById("categoryPills"),
+  magicPaste: document.getElementById("magicPaste"),
   varAgente: document.getElementById("varAgente"),
   varNombre: document.getElementById("varNombre"),
   varCedula: document.getElementById("varCedula"),
@@ -234,19 +266,59 @@ const els = {
   viewSnippets: document.getElementById("viewSnippets"),
   viewOdoo: document.getElementById("viewOdoo"),
   logCountBadge: document.getElementById("logCountBadge"),
-  odooTipo: document.getElementById("odooTipo"),
-  odooEstado: document.getElementById("odooEstado"),
-  odooChips: document.getElementById("odooChips"),
-  odooReporte: document.getElementById("odooReporte"),
-  odooDetalle: document.getElementById("odooDetalle"),
+
+  // Odoo modes & forms
+  odooModeTabs: document.getElementById("odooModeTabs"),
+  formSoporte: document.getElementById("formSoporte"),
+  formMasiva: document.getElementById("formMasiva"),
+  formReasignacion: document.getElementById("formReasignacion"),
+  formPagoManual: document.getElementById("formPagoManual"),
+
+  // Soporte ONT
+  ontUptime: document.getElementById("ontUptime"),
+  ontRx: document.getElementById("ontRx"),
+  ontLanGroup: document.getElementById("ontLanGroup"),
+  ontResGroup: document.getElementById("ontResGroup"),
+  ontPingGroup: document.getElementById("ontPingGroup"),
+  ontDhcp: document.getElementById("ontDhcp"),
+  ontDns: document.getElementById("ontDns"),
+  ontActionsGroup: document.getElementById("ontActionsGroup"),
+
+  // Falla Masiva
+  masEstadoGroup: document.getElementById("masEstadoGroup"),
+  masRx: document.getElementById("masRx"),
+  masFallaGroup: document.getElementById("masFallaGroup"),
+  masManejado: document.getElementById("masManejado"),
+  masPonZona: document.getElementById("masPonZona"),
+
+  // Reasignación
+  reaOrigen: document.getElementById("reaOrigen"),
+  reaDestino: document.getElementById("reaDestino"),
+  reaDetalle: document.getElementById("reaDetalle"),
+
+  // Pago Manual
+  pmEstado: document.getElementById("pmEstado"),
+  pmRegistro: document.getElementById("pmRegistro"),
+  pmRef: document.getElementById("pmRef"),
+
+  // Outputs & WA
   odooPreview: document.getElementById("odooPreview"),
   btnCopyOdoo: document.getElementById("btnCopyOdoo"),
   btnSaveLog: document.getElementById("btnSaveLog"),
   btnResetOdoo: document.getElementById("btnResetOdoo"),
+  waBox: document.getElementById("waBox"),
+  waModeGroup: document.getElementById("waModeGroup"),
+  waExtraPruebas: document.getElementById("waExtraPruebas"),
+  waPreview: document.getElementById("waPreview"),
+  btnCopyWa: document.getElementById("btnCopyWa"),
+
+  // Shift log
   shiftLogList: document.getElementById("shiftLogList"),
   btnCopyAllLogs: document.getElementById("btnCopyAllLogs"),
   btnExportCsv: document.getElementById("btnExportCsv"),
   btnClearLogs: document.getElementById("btnClearLogs"),
+
+  // Modal
   snippetModal: document.getElementById("snippetModal"),
   modalTitle: document.getElementById("modalTitle"),
   editId: document.getElementById("editId"),
@@ -261,29 +333,74 @@ const els = {
   toast: document.getElementById("toast"),
 };
 
-// Init default month names based on current date
-function initDefaultMonths() {
-  const months = [
-    "enero",
-    "febrero",
-    "marzo",
-    "abril",
-    "mayo",
-    "junio",
-    "julio",
-    "agosto",
-    "septiembre",
-    "octubre",
-    "noviembre",
-    "diciembre",
-  ];
+// Populate month selects & auto-select current/previous month
+function initMonthSelects() {
+  const optionsHtml = MONTHS.map((m) => {
+    const label = m.charAt(0).toUpperCase() + m.slice(1);
+    return `<option value="${m}">${label}</option>`;
+  }).join("");
+
+  els.varMesVencido.innerHTML = optionsHtml;
+  els.varMesActual.innerHTML = optionsHtml;
+
   const now = new Date();
   const currIdx = now.getMonth();
   const prevIdx = (currIdx + 11) % 12;
-  if (!els.varMesActual.value) els.varMesActual.value = months[currIdx];
-  if (!els.varMesVencido.value) els.varMesVencido.value = months[prevIdx];
+  els.varMesActual.value = MONTHS[currIdx];
+  els.varMesVencido.value = MONTHS[prevIdx];
 }
 
+// Pegado Mágico desde Odoo
+function toTitleCaseWord(word) {
+  if (!word) return "";
+  return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+}
+
+function parseOdooPaste(rawText) {
+  if (!rawText || !rawText.trim()) return;
+  const text = rawText.replace(/\r/g, "");
+  const extracted = [];
+
+  // 1. Contrato (CTIF-27214, CT-24384, etc.)
+  const ctMatch = text.match(/\b(CT[A-Z]*-\d+)\b/i);
+  if (ctMatch) {
+    const ct = ctMatch[1].toUpperCase();
+    els.varContrato.value = ct;
+    if (!els.reaDestino.value.trim()) els.reaDestino.value = ct;
+    extracted.push(ct);
+  }
+
+  // 2. Cédula + Nombre en formato "V-7299631 - JUAN ENRIQUE ESAAC HERNÁNDEZ"
+  const clientMatch = text.match(
+    /\b([VEJG])-?(\d{6,10})\s*[-–]\s*([A-ZÁÉÍÓÚÑa-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑa-záéíóúñ]+){0,4})/,
+  );
+  if (clientMatch) {
+    const cedulaNum = clientMatch[2];
+    const fullName = clientMatch[3].trim();
+    const firstName = toTitleCaseWord(fullName.split(/\s+/)[0]);
+    els.varCedula.value = cedulaNum;
+    els.varNombre.value = firstName;
+    extracted.push(firstName, cedulaNum);
+  } else {
+    // Fallback solo cédula
+    const cedMatch = text.match(/\b(?:[VEJG]-?)?(\d{7,9})\b/);
+    if (cedMatch) {
+      els.varCedula.value = cedMatch[1];
+      extracted.push(cedMatch[1]);
+    }
+  }
+
+  if (extracted.length > 0) {
+    els.magicPaste.value = "";
+    renderSnippets();
+    renderOdooPreview();
+    showToast(`⚡ Extraído: ${extracted.join(" • ")}`);
+  } else {
+    showToast("No se detectó contrato o cédula en el texto pegado", true);
+  }
+}
+
+// Storage helpers
 function loadSnippets() {
   try {
     const raw = localStorage.getItem(STORAGE_SNIPPETS_KEY);
@@ -344,8 +461,8 @@ function renderTemplate(template) {
   const contrato = els.varContrato.value.trim();
   const montoMes = els.varMontoMes.value.trim() || "35";
   const montoTotal = els.varMontoTotal.value.trim() || "70";
-  const mesVencido = els.varMesVencido.value.trim() || "el mes anterior";
-  const mesActual = els.varMesActual.value.trim() || "el mes en curso";
+  const mesVencido = els.varMesVencido.value || "el mes anterior";
+  const mesActual = els.varMesActual.value || "el mes en curso";
   const modalidad = els.varModalidad.value || "pospago";
 
   const cliente = nombre ? `estimado(a) ${nombre}` : "estimado cliente";
@@ -392,7 +509,7 @@ function getFilteredSnippets() {
 }
 
 function escapeHtml(str) {
-  return str
+  return String(str)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
@@ -465,43 +582,170 @@ function showToast(msg, isError = false) {
   els.toast.style.background = isError ? "var(--danger)" : "var(--success)";
   els.toast.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2000);
+  toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2200);
 }
 
-// Odoo Generator
+// ---------- ODOO 4-MODE GENERATOR ----------
 function buildOdooNote() {
-  const tipo = els.odooTipo.value;
-  const estado = els.odooEstado.value;
-  const nombre = els.varNombre.value.trim() || "No indicado";
-  const cedula = els.varCedula.value.trim() || "No indicada";
-  const contrato = els.varContrato.value.trim() || "N/A";
-  const reporte =
-    els.odooReporte.value.trim() ||
-    "Consulta / reporte atendido en turno nocturno.";
-  const chipsText = Array.from(selectedOdooChips).join(" ");
-  const detalle = els.odooDetalle.value.trim();
-  const accion =
-    [chipsText, detalle].filter(Boolean).join(" ") ||
-    "Se brinda orientación y seguimiento por Whaticket.";
-  const hora = new Date().toLocaleTimeString("es-VE", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  });
-  const agente = els.varAgente.value.trim() || "Jairo";
+  if (activeOdooMode === "soporte") {
+    const uptime = els.ontUptime.value.trim() || "        ";
+    const rx = els.ontRx.value.trim() || "   ";
+    const dhcp = els.ontDhcp.value.trim() || "OK [TP-LINK]";
+    const dns = els.ontDns.value.trim() || "38.183.215.199, 1.1.1.1";
 
-  return [
-    `• Tipo: ${tipo}`,
-    `• Cliente / Cédula: ${nombre} (V-${cedula}) | Contrato: ${contrato}`,
-    `• Reporte / Situación: ${reporte}`,
-    `• Acción realizada: ${accion}`,
-    `• Seguimiento: ${estado}`,
-    `• Operador / Hora: ${agente} (${hora})`,
-  ].join("\n");
+    const actionChecks = Array.from(
+      els.ontActionsGroup.querySelectorAll('input[type="checkbox"]'),
+    )
+      .map((cb) => `[${cb.checked ? "X" : " "}] ${cb.value}`)
+      .join(" ");
+
+    return [
+      `Uptime previo al diagnostico: [${uptime}]`,
+      `Potencia Rx ONT: [${rx}] dBm`,
+      `Negociación Puerto LAN: [${segState.ontLan}]`,
+      `Servidor DHCP: ${dhcp}`,
+      `ping: ${segState.ontPing}`,
+      `DNS asignados: [${dns}]`,
+      `Resolución: [${segState.ontRes}]`,
+      `ACCIONES REALIZADAS: ${actionChecks}`,
+    ].join("\n");
+  }
+
+  if (activeOdooMode === "masiva") {
+    const rx = els.masRx.value.trim() || "   ";
+    const fallaChecks = Array.from(
+      els.masFallaGroup.querySelectorAll('input[type="checkbox"]'),
+    )
+      .map((cb) => `${cb.value} [${cb.checked ? "X" : " "}]`)
+      .join(" ");
+    const manejado = els.masManejado.value;
+
+    return [
+      `FALLA MASIVA`,
+      `Estado: [${segState.masEstado}]`,
+      `Última Rx: [${rx}] dBm`,
+      `Tipo de Falla: ${fallaChecks}`,
+      `Caso Manejado por: ${manejado}`,
+    ].join("\n");
+  }
+
+  if (activeOdooMode === "reasignacion") {
+    const origen = els.reaOrigen.value.trim() || "CT-XXXXX";
+    const destino =
+      els.reaDestino.value.trim() || els.varContrato.value.trim() || "CT-XXXXX";
+    const detalle =
+      els.reaDetalle.value.trim() ||
+      "Se reasigna el pago previamente acreditado al contrato vinculado al teléfono pagador hacia el contrato correspondiente del titular. Saldo conciliado y servicio operativo.";
+
+    return [
+      `REASIGNACIÓN DE PAGO ENTRE CONTRATOS COMPLETADA`,
+      ``,
+      `Contrato origen (erróneo): [${origen}]`,
+      ``,
+      `Contrato destino (correcto): [${destino}]`,
+      ``,
+      `Detalle: ${detalle}`,
+    ].join("\n");
+  }
+
+  // pago_manual
+  const estado = els.pmEstado.value;
+  const registro = els.pmRegistro.value.trim() || "Acreditación manual";
+  const ref = els.pmRef.value.trim();
+  const lines = [
+    `PAGO ACREDITADO MANUALMENTE A TRAVÉS DE NOTIFICACIONES DE PAGO`,
+    `- Estado del servicio: ${estado}`,
+    `- Registro: ${registro}`,
+  ];
+  if (ref) lines.push(`- Referencia: ${ref}`);
+  return lines.join("\n");
+}
+
+function joinSpanishList(items) {
+  if (items.length === 0) return "";
+  if (items.length === 1) return items[0];
+  if (items.length === 2) return `${items[0]} y ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
+}
+
+function buildWaMessage() {
+  if (waMode === "masiva") {
+    const ponZona = els.masPonZona.value.trim() || "PON X - Sector - Zona";
+    return `Cliente afectado por falla masiva en el ${ponZona}`;
+  }
+
+  const rxVal =
+    (activeOdooMode === "masiva"
+      ? els.masRx.value.trim()
+      : els.ontRx.value.trim()) || "-XX";
+  const checkedActions = Array.from(
+    els.ontActionsGroup.querySelectorAll('input[type="checkbox"]:checked'),
+  ).map((cb) => cb.dataset.wa || cb.value);
+
+  if (els.waExtraPruebas.checked) {
+    checkedActions.push("pruebas con el cliente");
+  }
+
+  let actionsText = joinSpanishList(checkedActions);
+  if (!actionsText) {
+    actionsText = "Pruebas con el cliente";
+  } else {
+    actionsText = actionsText.charAt(0).toUpperCase() + actionsText.slice(1);
+  }
+
+  if (waMode === "degradado") {
+    return `Servicio degradado, ACCIONES REALIZADAS: ${actionsText}, potencia RX: ${rxVal} dBm, se debe asistir al cliente.`;
+  }
+  return `Servicio operativo, ACCIONES REALIZADAS: ${actionsText}, potencia RX: ${rxVal} dBm.`;
 }
 
 function renderOdooPreview() {
   els.odooPreview.textContent = buildOdooNote();
+  els.waPreview.textContent = buildWaMessage();
+}
+
+function switchOdooMode(mode) {
+  activeOdooMode = mode;
+  els.odooModeTabs.querySelectorAll(".mode-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.mode === mode);
+  });
+
+  els.formSoporte.classList.toggle("hidden", mode !== "soporte");
+  els.formMasiva.classList.toggle("hidden", mode !== "masiva");
+  els.formReasignacion.classList.toggle("hidden", mode !== "reasignacion");
+  els.formPagoManual.classList.toggle("hidden", mode !== "pago_manual");
+
+  // Mostrar caja de WA en los modos de soporte
+  const showWa = mode === "soporte" || mode === "masiva";
+  els.waBox.classList.toggle("hidden", !showWa);
+  if (mode === "masiva") {
+    setWaMode("masiva");
+  } else if (mode === "soporte" && waMode === "masiva") {
+    setWaMode("operativo");
+  }
+
+  renderOdooPreview();
+}
+
+function setWaMode(mode) {
+  waMode = mode;
+  els.waModeGroup.querySelectorAll(".seg-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.wa === mode);
+  });
+  renderOdooPreview();
+}
+
+function bindSegmented(container, stateKey) {
+  container.addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    segState[stateKey] = btn.dataset.val;
+    container
+      .querySelectorAll(".seg-btn")
+      .forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderOdooPreview();
+  });
 }
 
 function renderShiftLogs() {
@@ -554,7 +798,22 @@ function closeModal() {
   els.snippetModal.classList.remove("open");
 }
 
-// Events
+// ---------- EVENTS ----------
+
+// Magic Paste: triggers immediately on paste or Enter
+els.magicPaste.addEventListener("paste", (e) => {
+  e.preventDefault();
+  const pasted = (e.clipboardData || window.clipboardData).getData("text");
+  parseOdooPaste(pasted);
+});
+els.magicPaste.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    parseOdooPaste(els.magicPaste.value);
+  }
+});
+
+// Snippets grid actions
 els.snippetsGrid.addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-action]");
   if (!btn) return;
@@ -620,6 +879,9 @@ els.btnClearVars.addEventListener("click", () => {
   els.varNombre.value = "";
   els.varCedula.value = "";
   els.varContrato.value = "";
+  els.reaOrigen.value = "";
+  els.reaDestino.value = "";
+  els.magicPaste.value = "";
   renderSnippets();
   renderOdooPreview();
   showToast("Datos del cliente limpiados");
@@ -639,7 +901,7 @@ els.searchInput.addEventListener("keydown", (e) => {
   }
 });
 
-// Global "/" shortcut to focus search
+// Global "/" shortcut
 document.addEventListener("keydown", (e) => {
   const tag = document.activeElement.tagName;
   const isTyping = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
@@ -655,7 +917,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Tabs
+// Main Tabs
 document.querySelectorAll(".tab-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document
@@ -669,41 +931,68 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
   });
 });
 
-// Odoo events
-[els.odooTipo, els.odooEstado, els.odooReporte, els.odooDetalle].forEach(
-  (el) => {
-    el.addEventListener("input", renderOdooPreview);
-    el.addEventListener("change", renderOdooPreview);
-  },
-);
-
-els.odooChips.addEventListener("click", (e) => {
-  const chip = e.target.closest(".chip-toggle");
-  if (!chip) return;
-  const txt = chip.dataset.text;
-  if (selectedOdooChips.has(txt)) {
-    selectedOdooChips.delete(txt);
-    chip.classList.remove("selected");
-  } else {
-    selectedOdooChips.add(txt);
-    chip.classList.add("selected");
-  }
-  renderOdooPreview();
+// Odoo Mode Tabs
+els.odooModeTabs.addEventListener("click", (e) => {
+  const btn = e.target.closest(".mode-btn");
+  if (!btn) return;
+  switchOdooMode(btn.dataset.mode);
 });
 
+// Segmented controls
+bindSegmented(els.ontLanGroup, "ontLan");
+bindSegmented(els.ontResGroup, "ontRes");
+bindSegmented(els.ontPingGroup, "ontPing");
+bindSegmented(els.masEstadoGroup, "masEstado");
+
+els.waModeGroup.addEventListener("click", (e) => {
+  const btn = e.target.closest(".seg-btn");
+  if (!btn) return;
+  setWaMode(btn.dataset.wa);
+});
+
+// Live update Odoo inputs & checkboxes
+[
+  els.ontUptime,
+  els.ontRx,
+  els.ontDhcp,
+  els.ontDns,
+  els.masRx,
+  els.masManejado,
+  els.masPonZona,
+  els.reaOrigen,
+  els.reaDestino,
+  els.reaDetalle,
+  els.pmEstado,
+  els.pmRegistro,
+  els.pmRef,
+  els.waExtraPruebas,
+].forEach((el) => {
+  el.addEventListener("input", renderOdooPreview);
+  el.addEventListener("change", renderOdooPreview);
+});
+
+els.ontActionsGroup.addEventListener("change", renderOdooPreview);
+els.masFallaGroup.addEventListener("change", renderOdooPreview);
+
+// Odoo Copy & Log actions
 els.btnCopyOdoo.addEventListener("click", () => {
   copyText(buildOdooNote(), "✓ Nota Odoo copiada");
 });
 
+els.btnCopyWa.addEventListener("click", () => {
+  copyText(buildWaMessage(), "✓ Respuesta para Grupo WA copiada");
+});
+
 els.btnSaveLog.addEventListener("click", () => {
   const note = buildOdooNote();
+  const contrato =
+    els.varContrato.value.trim() || els.reaDestino.value.trim() || "N/A";
   shiftLogs.unshift({
     timestamp: new Date().toISOString(),
-    tipo: els.odooTipo.value,
-    estado: els.odooEstado.value,
+    tipo: ODOO_MODE_NAMES[activeOdooMode] || activeOdooMode,
     cliente: els.varNombre.value.trim() || "N/A",
     cedula: els.varCedula.value.trim() || "N/A",
-    contrato: els.varContrato.value.trim() || "N/A",
+    contrato,
     note,
   });
   saveLogs();
@@ -712,15 +1001,22 @@ els.btnSaveLog.addEventListener("click", () => {
 });
 
 els.btnResetOdoo.addEventListener("click", () => {
-  els.odooReporte.value = "";
-  els.odooDetalle.value = "";
-  selectedOdooChips.clear();
-  els.odooChips
-    .querySelectorAll(".chip-toggle")
-    .forEach((c) => c.classList.remove("selected"));
+  els.ontUptime.value = "";
+  els.ontRx.value = "";
+  els.masRx.value = "";
+  els.masPonZona.value = "";
+  els.reaOrigen.value = "";
+  els.reaDestino.value = "";
+  els.pmRef.value = "";
+  els.waExtraPruebas.checked = false;
+  els.ontActionsGroup
+    .querySelectorAll('input[type="checkbox"]')
+    .forEach((cb) => (cb.checked = false));
   renderOdooPreview();
+  showToast("Campos de Odoo limpiados");
 });
 
+// Shift Log actions
 els.shiftLogList.addEventListener("click", (e) => {
   const copyBtn = e.target.closest("[data-log-copy]");
   if (copyBtn) {
@@ -740,22 +1036,17 @@ els.shiftLogList.addEventListener("click", (e) => {
 els.btnCopyAllLogs.addEventListener("click", () => {
   if (shiftLogs.length === 0) return showToast("El log está vacío", true);
   const summary = shiftLogs
-    .map((l, i) => `--- Caso #${shiftLogs.length - i} ---\n${l.note}`)
+    .map(
+      (l, i) =>
+        `--- Caso #${shiftLogs.length - i} (${l.tipo} | ${l.contrato}) ---\n${l.note}`,
+    )
     .join("\n\n");
   copyText(summary, `✓ ${shiftLogs.length} casos copiados`);
 });
 
 els.btnExportCsv.addEventListener("click", () => {
   if (shiftLogs.length === 0) return showToast("El log está vacío", true);
-  const header = [
-    "FechaHora",
-    "Tipo",
-    "Cliente",
-    "Cedula",
-    "Contrato",
-    "Estado",
-    "Nota",
-  ];
+  const header = ["FechaHora", "Tipo", "Cliente", "Cedula", "Contrato", "Nota"];
   const rows = shiftLogs.map((l) =>
     [
       l.timestamp,
@@ -763,7 +1054,6 @@ els.btnExportCsv.addEventListener("click", () => {
       l.cliente,
       l.cedula,
       l.contrato,
-      l.estado,
       l.note.replace(/\n/g, " | "),
     ]
       .map((v) => `"${String(v).replace(/"/g, '""')}"`)
@@ -895,9 +1185,9 @@ els.btnTheme.addEventListener("click", () => {
 
 // Boot
 initTheme();
-initDefaultMonths();
+initMonthSelects();
 updateClock();
 setInterval(updateClock, 30000);
 renderSnippets();
-renderOdooPreview();
+switchOdooMode("soporte");
 renderShiftLogs();

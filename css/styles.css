@@ -170,6 +170,11 @@ button:hover {
   border-color: var(--text-muted);
 }
 
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
 .btn-primary {
   background: var(--accent);
   border-color: var(--accent);
@@ -242,6 +247,11 @@ main {
   flex-wrap: wrap;
 }
 
+.shortcuts-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
 .tab-btn {
   padding: 8px 16px;
   border-radius: 999px;
@@ -257,7 +267,7 @@ main {
   color: #fff;
 }
 
-/* Context Bar (Quick Variables) */
+/* Context Bar + Magic Paste */
 .context-panel {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
@@ -270,7 +280,7 @@ main {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   gap: 10px;
   flex-wrap: wrap;
 }
@@ -284,9 +294,61 @@ main {
   gap: 8px;
 }
 
+.context-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.magic-paste-wrap {
+  flex: 1;
+  min-width: 240px;
+  max-width: 440px;
+}
+
+.magic-paste-wrap input {
+  width: 100%;
+  background: var(--accent-soft);
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 6px 10px;
+  font-size: 12.5px;
+  outline: none;
+  transition: all 0.15s;
+}
+
+.magic-paste-wrap input:focus {
+  border-style: solid;
+  background: var(--bg-input);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.agent-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.agent-label input {
+  width: 82px;
+  padding: 4px 7px;
+  font-size: 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  outline: none;
+}
+
 .context-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 10px;
 }
 
@@ -331,6 +393,7 @@ main {
   gap: 10px;
   align-items: center;
   justify-content: space-between;
+  margin-bottom: 14px;
 }
 
 .search-box {
@@ -544,20 +607,11 @@ main {
   color: var(--text-muted);
 }
 
-/* Odoo / Shift Log View */
+/* Odoo / WA / Shift Log View */
 .odoo-layout {
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
+  grid-template-columns: 1.25fr 0.75fr;
   gap: 16px;
-}
-
-@media (max-width: 900px) {
-  .odoo-layout {
-    grid-template-columns: 1fr;
-  }
-  .snippets-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 .panel {
@@ -570,35 +624,145 @@ main {
   gap: 12px;
 }
 
-.panel h2 {
-  font-size: 15px;
-  font-weight: 700;
+.panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
-.chips-wrap {
-  display: flex;
-  flex-wrap: wrap;
+.panel h2 {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.muted-note {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 6px;
 }
 
-.chip-toggle {
-  font-size: 12px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
+.mode-btn {
+  padding: 8px 10px;
+  font-size: 12.5px;
   background: var(--bg-input);
+  border: 1px solid var(--border);
   color: var(--text-soft);
-  cursor: pointer;
 }
 
-.chip-toggle.selected {
+.mode-btn.active {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.mode-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.inline-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.flex-1 {
+  flex: 1;
+}
+
+/* Segmented toggle buttons */
+.seg-group {
+  display: inline-flex;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 5px 9px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+.seg-btn:hover {
+  background: var(--bg-card-hover);
+  color: var(--text);
+}
+
+.seg-btn.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Checkbox grid */
+.chk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px;
+}
+
+.chk-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 9px;
+  font-size: 12.5px;
+  color: var(--text-soft);
+  cursor: pointer;
+  user-select: none;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-weight: 500 !important;
+}
+
+.chk-item:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.chk-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-soft);
+  cursor: pointer;
+  user-select: none;
 }
 
 .note-output {
@@ -610,14 +774,41 @@ main {
   font-size: 12.5px;
   white-space: pre-wrap;
   color: var(--text);
-  min-height: 150px;
+  min-height: 110px;
+}
+
+/* WhatsApp Group Box */
+.wa-box {
+  margin-top: 4px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: var(--success-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.wa-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.wa-output {
+  min-height: 54px;
+  font-family: inherit;
+  font-size: 13px;
 }
 
 .log-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 460px;
+  max-height: 680px;
   overflow-y: auto;
 }
 
@@ -641,7 +832,7 @@ main {
 
 .log-item pre {
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   white-space: pre-wrap;
   color: var(--text-soft);
 }
@@ -731,4 +922,16 @@ main {
 
 .hidden {
   display: none !important;
+}
+
+@media (max-width: 960px) {
+  .odoo-layout {
+    grid-template-columns: 1fr;
+  }
+  .snippets-grid {
+    grid-template-columns: 1fr;
+  }
+  .form-grid-2 {
+    grid-template-columns: 1fr;
+  }
 }
